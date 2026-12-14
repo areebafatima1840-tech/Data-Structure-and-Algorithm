@@ -1,0 +1,665 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <queue>
+#include <algorithm>
+#include <limits>
+#include <functional>
+
+using namespace std;
+
+const int INF = numeric_limits<int>::max();
+
+// Structure to store a route
+struct Route
+{
+    vector<int> path;
+    int distance;
+};
+
+// Graph class
+class Graph
+{
+private:
+
+    // Stores location names
+    vector<string> locations;
+
+    // Adjacency List
+    // Each edge stores destination and distance
+    vector<vector<pair<int, int>>> adj;
+
+    // Find location index by name
+    int getIndex(string name)
+    {
+        for (int i = 0; i < (int)locations.size(); i++)
+        {
+            if (locations[i] == name)
+                return i;
+        }
+
+        return -1;
+    }
+
+    // Display a route
+    void printPath(vector<int> path)
+    {
+        for (int i = 0; i < (int)path.size(); i++)
+        {
+            cout << locations[path[i]];
+
+            if (i != (int)path.size() - 1)
+                cout << " -> ";
+        }
+    }
+
+public:
+
+    // MODULE 1: ADD LOCATION
+    void addLocation()
+    {
+        string name;
+
+        cout << "\nEnter location name: ";
+        getline(cin, name);
+
+        if (name.empty())
+        {
+            cout << "Location name cannot be empty!\n";
+            return;
+        }
+
+        if (getIndex(name) != -1)
+        {
+            cout << "Location already exists!\n";
+            return;
+        }
+
+        locations.push_back(name);
+        adj.push_back(vector<pair<int, int>>());
+
+        cout << "Location added successfully!\n";
+    }
+
+    // MODULE 2: CONNECT LOCATIONS
+    void connectLocations()
+    {
+        string first, second;
+        int distance;
+
+        cout << "\nEnter first location: ";
+        getline(cin, first);
+
+        cout << "Enter second location: ";
+        getline(cin, second);
+
+        int u = getIndex(first);
+        int v = getIndex(second);
+
+        if (u == -1 || v == -1)
+        {
+            cout << "One or both locations do not exist!\n";
+            return;
+        }
+
+        if (u == v)
+        {
+            cout << "A location cannot connect to itself!\n";
+            return;
+        }
+
+        cout << "Enter distance (KM): ";
+        if (!(cin >> distance))
+        {
+            cout << "Invalid distance!\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return;
+        }
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        if (distance <= 0)
+        {
+            cout << "Distance must be positive!\n";
+            return;
+        }
+
+        // Check for existing connection
+        for (auto edge : adj[u])
+        {
+            if (edge.first == v)
+            {
+                cout << "Connection already exists!\n";
+                return;
+            }
+        }
+
+        // Two-way connection
+        adj[u].push_back({v, distance});
+        adj[v].push_back({u, distance});
+
+        cout << "Locations connected successfully!\n";
+    }
+
+    // MODULE 3: FIND SHORTEST PATH
+    void findShortestPath()
+    {
+        string source, destination;
+
+        cout << "\nEnter starting location: ";
+        getline(cin, source);
+
+        cout << "Enter destination: ";
+        getline(cin, destination);
+
+        int s = getIndex(source);
+        int d = getIndex(destination);
+
+        if (s == -1 || d == -1)
+        {
+            cout << "Location not found!\n";
+            return;
+        }
+
+        int n = locations.size();
+
+        vector<int> dist(n, INF);
+        vector<int> parent(n, -1);
+
+        // Priority Queue
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        dist[s] = 0;
+        pq.push({0, s});
+
+        // Dijkstra's Algorithm
+        while (!pq.empty())
+        {
+            int currentDist = pq.top().first;
+            int u = pq.top().second;
+
+            pq.pop();
+
+            if (currentDist != dist[u])
+                continue;
+
+            if (u == d)
+                break;
+
+            for (auto edge : adj[u])
+            {
+                int v = edge.first;
+                int weight = edge.second;
+
+                if (dist[u] <= INF - weight &&
+                    dist[u] + weight < dist[v])
+                {
+                    dist[v] = dist[u] + weight;
+                    parent[v] = u;
+
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[d] == INF)
+        {
+            cout << "No route available!\n";
+            return;
+        }
+
+        // Reconstruct shortest path
+        vector<int> path;
+
+        for (int v = d; v != -1; v = parent[v])
+        {
+            path.push_back(v);
+        }
+
+        reverse(path.begin(), path.end());
+
+        cout << "\nShortest Path:\n";
+        printPath(path);
+
+        cout << "\nTotal Distance: "
+             << dist[d] << " KM\n";
+    }
+
+    // MODULE 4: CALCULATE DISTANCE
+    void calculateDistance()
+    {
+        int count;
+
+        cout << "\nHow many locations are in your route? ";
+
+        if (!(cin >> count) || count < 2)
+        {
+            cout << "Enter a valid number (at least 2)!\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return;
+        }
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        vector<int> path;
+
+        for (int i = 0; i < count; i++)
+        {
+            string name;
+
+            cout << "Enter location " << i + 1 << ": ";
+            getline(cin, name);
+
+            int index = getIndex(name);
+
+            if (index == -1)
+            {
+                cout << "Location not found!\n";
+                return;
+            }
+
+            path.push_back(index);
+        }
+
+        int totalDistance = 0;
+
+        for (int i = 0; i < (int)path.size() - 1; i++)
+        {
+            int u = path[i];
+            int v = path[i + 1];
+
+            bool connected = false;
+
+            for (auto edge : adj[u])
+            {
+                if (edge.first == v)
+                {
+                    totalDistance += edge.second;
+                    connected = true;
+                    break;
+                }
+            }
+
+            if (!connected)
+            {
+                cout << "No direct connection between "
+                     << locations[u] << " and "
+                     << locations[v] << "!\n";
+                return;
+            }
+        }
+
+        cout << "\nSelected Route:\n";
+        printPath(path);
+
+        cout << "\nTotal Distance: "
+             << totalDistance << " KM\n";
+    }
+
+    // MODULE 5: ALTERNATIVE ROUTES
+    void alternativeRoutes()
+    {
+        string source, destination;
+
+        cout << "\nEnter starting location: ";
+        getline(cin, source);
+
+        cout << "Enter destination: ";
+        getline(cin, destination);
+
+        int s = getIndex(source);
+        int d = getIndex(destination);
+
+        if (s == -1 || d == -1)
+        {
+            cout << "Location not found!\n";
+            return;
+        }
+
+        vector<Route> routes;
+        vector<int> path;
+        vector<bool> visited(locations.size(), false);
+
+        int explored = 0;
+        const int MAX_SEARCH = 100000;
+
+        // DFS to generate simple paths
+        function<void(int, int)> dfs =
+        [&](int u, int totalDistance)
+        {
+            if (explored >= MAX_SEARCH)
+                return;
+
+            explored++;
+
+            visited[u] = true;
+            path.push_back(u);
+
+            if (u == d)
+            {
+                routes.push_back({path, totalDistance});
+            }
+            else
+            {
+                for (auto edge : adj[u])
+                {
+                    int v = edge.first;
+                    int weight = edge.second;
+
+                    if (!visited[v] &&
+                        totalDistance <= INF - weight)
+                    {
+                        dfs(v, totalDistance + weight);
+                    }
+
+                    if (explored >= MAX_SEARCH)
+                        break;
+                }
+            }
+
+            path.pop_back();
+            visited[u] = false;
+        };
+
+        dfs(s, 0);
+
+        if (routes.empty())
+        {
+            cout << "No alternative routes available!\n";
+            return;
+        }
+
+        // Sort routes by increasing distance
+        sort(routes.begin(), routes.end(),
+            [](const Route& a, const Route& b)
+            {
+                return a.distance < b.distance;
+            });
+
+        cout << "\nAvailable Routes:\n\n";
+
+        int displayCount = min(10, (int)routes.size());
+
+        for (int i = 0; i < displayCount; i++)
+        {
+            cout << "Route " << i + 1 << ": ";
+
+            printPath(routes[i].path);
+
+            cout << "\nDistance: "
+                 << routes[i].distance << " KM\n\n";
+        }
+
+        if (explored >= MAX_SEARCH)
+        {
+            cout << "Search limit reached. "
+                 << "Some possible routes may not be shown.\n";
+        }
+    }
+
+    // MODULE 6: DISPLAY GRAPH
+    void displayGraph()
+    {
+        if (locations.empty())
+        {
+            cout << "\nNo locations available!\n";
+            return;
+        }
+
+        cout << "\n========== CITY GRAPH ==========\n";
+
+        for (int i = 0; i < (int)locations.size(); i++)
+        {
+            cout << "\n" << locations[i] << " --> ";
+
+            if (adj[i].empty())
+            {
+                cout << "No connections";
+            }
+
+            for (auto edge : adj[i])
+            {
+                cout << locations[edge.first]
+                     << " (" << edge.second << " KM)  ";
+            }
+
+            cout << endl;
+        }
+
+        cout << "\n================================\n";
+    }
+
+    // MODULE 7A: VIEW LOCATIONS
+    void displayLocations()
+    {
+        cout << "\n========== ALL LOCATIONS ==========\n";
+
+        if (locations.empty())
+        {
+            cout << "No locations found!\n";
+            return;
+        }
+
+        for (int i = 0; i < (int)locations.size(); i++)
+        {
+            cout << i + 1 << ". "
+                 << locations[i] << endl;
+        }
+    }
+
+    // MODULE 7B: SEARCH LOCATION
+    void searchLocation()
+    {
+        string name;
+
+        cout << "\nEnter location to search: ";
+        getline(cin, name);
+
+        int index = getIndex(name);
+
+        if (index == -1)
+        {
+            cout << "Location not found!\n";
+        }
+        else
+        {
+            cout << "Location found: "
+                 << locations[index] << endl;
+
+            cout << "Connected locations:\n";
+
+            for (auto edge : adj[index])
+            {
+                cout << locations[edge.first]
+                     << " - " << edge.second
+                     << " KM\n";
+            }
+        }
+    }
+
+    // MODULE 7C: UPDATE LOCATION
+    void updateLocation()
+    {
+        string oldName, newName;
+
+        cout << "\nEnter location name to update: ";
+        getline(cin, oldName);
+
+        int index = getIndex(oldName);
+
+        if (index == -1)
+        {
+            cout << "Location not found!\n";
+            return;
+        }
+
+        cout << "Enter new location name: ";
+        getline(cin, newName);
+
+        if (newName.empty())
+        {
+            cout << "Name cannot be empty!\n";
+            return;
+        }
+
+        if (getIndex(newName) != -1)
+        {
+            cout << "This location name already exists!\n";
+            return;
+        }
+
+        locations[index] = newName;
+
+        cout << "Location updated successfully!\n";
+    }
+
+    // MODULE 7D: DELETE LOCATION
+    void deleteLocation()
+    {
+        string name;
+
+        cout << "\nEnter location to delete: ";
+        getline(cin, name);
+
+        int index = getIndex(name);
+
+        if (index == -1)
+        {
+            cout << "Location not found!\n";
+            return;
+        }
+
+        // Remove location
+        locations.erase(locations.begin() + index);
+        adj.erase(adj.begin() + index);
+
+        // Remove its connections and adjust indexes
+        for (int i = 0; i < (int)adj.size(); i++)
+        {
+            vector<pair<int, int>> updatedEdges;
+
+            for (auto edge : adj[i])
+            {
+                if (edge.first == index)
+                    continue;
+
+                int newIndex = edge.first;
+
+                if (newIndex > index)
+                    newIndex--;
+
+                updatedEdges.push_back(
+                    {newIndex, edge.second}
+                );
+            }
+
+            adj[i] = updatedEdges;
+        }
+
+        cout << "Location and its connections deleted!\n";
+    }
+};
+
+// MAIN FUNCTION
+int main()
+{
+    Graph city;
+
+    int choice;
+
+    do
+    {
+        cout << "\n====================================\n";
+        cout << "   SHORTEST PATH FINDER SYSTEM\n";
+        cout << "====================================\n";
+
+        cout << "1. Add New Location\n";
+        cout << "2. Connect Two Locations\n";
+        cout << "3. Find Shortest Path\n";
+        cout << "4. Calculate Distance\n";
+        cout << "5. Show Alternative Routes\n";
+        cout << "6. Display Graph Map\n";
+        cout << "7. View All Locations\n";
+        cout << "8. Search Location\n";
+        cout << "9. Update Location\n";
+        cout << "10. Delete Location\n";
+        cout << "11. Exit\n";
+
+        cout << "\nEnter your choice: ";
+
+        if (!(cin >> choice))
+        {
+            cout << "Invalid input! Enter a number.\n";
+
+            cin.clear();
+            cin.ignore(
+                numeric_limits<streamsize>::max(), '\n'
+            );
+
+            continue;
+        }
+
+        cin.ignore(
+            numeric_limits<streamsize>::max(), '\n'
+        );
+
+        switch (choice)
+        {
+            case 1:
+                city.addLocation();
+                break;
+
+            case 2:
+                city.connectLocations();
+                break;
+
+            case 3:
+                city.findShortestPath();
+                break;
+
+            case 4:
+                city.calculateDistance();
+                break;
+
+            case 5:
+                city.alternativeRoutes();
+                break;
+
+            case 6:
+                city.displayGraph();
+                break;
+
+            case 7:
+                city.displayLocations();
+                break;
+
+            case 8:
+                city.searchLocation();
+                break;
+
+            case 9:
+                city.updateLocation();
+                break;
+
+            case 10:
+                city.deleteLocation();
+                break;
+
+            case 11:
+                cout << "\nThank you for using "
+                     << "Shortest Path Finder System!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Try again.\n";
+        }
+
+    } while (choice != 11);
+
+    return 0;
+}
